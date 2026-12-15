@@ -16,7 +16,7 @@ npm run lint && npm run type-check && npm test
 
 ---
 
-## Test Suite Inventory (14 Unit Tests across 4 Files)
+## Test Suite Inventory (18 Unit Tests across 5 Files)
 
 ### 1. Deterministic Cost Engine — `src/lib/__tests__/cost-engine.test.ts` (7 tests)
 1. **Baseline monthly spend math:** Verifies `monthlyRequests * ((avgInput / 1e6) * inputPrice + (avgOutput / 1e6) * outputPrice)` against published rates (`gpt-6.3-astra` at 1M requests).
@@ -39,3 +39,9 @@ npm run lint && npm run type-check && npm test
 
 ### 4. Scaffold Smoke Check — `src/lib/__tests__/smoke.test.ts` (1 test)
 14. **Zod runtime smoke test:** Basic runtime verification of `zod` schema parsing under Vitest.
+
+### 5. Rate Limiting, $5/Day Cap & Parse API — `src/lib/__tests__/rate-limit.test.ts` (4 tests)
+15. **Per-IP rate limiter window:** Verifies 10 req/hr limit per IP, isolation across distinct IPs, and reset after window expiry.
+16. **Daily $5.00 USD spend cap & UTC rollover:** Verifies cumulative spend tracking blocks at `$5.00` and resets at UTC midnight.
+17. **HTTP 429 cap fallback in `/api/parse-workload`:** Verifies reaching the `$5.00` daily ceiling returns HTTP `429` with `fallbackToManual: true` and `code: "DAILY_CAP_REACHED"`.
+18. **Mocked LLM intake happy path:** Verifies valid structured JSON extraction, token spend recording, and `inferredFields` propagation.

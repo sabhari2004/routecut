@@ -8,6 +8,8 @@
 - Implemented core workload types (`src/types/workload.ts`), catalog data (`src/data/models.ts`), task tier mappings (`src/data/tiers.ts`), and catalog integrity tests (`src/lib/__tests__/catalog.test.ts`).
 - Built pure deterministic 5-lever cost engine (`src/lib/cost-engine.ts`) with strict sequential ordering (downgrade -> caching -> batch -> real-time routing -> Meterline 20% committed tier) and Zod intake schema (`src/lib/intake-schema.ts`).
 - Added 11 new unit tests across `src/lib/__tests__/cost-engine.test.ts` and `src/lib/__tests__/intake-schema.test.ts` (14 total tests) and documented the full suite in `TESTS.md`.
+- Implemented plain-English LLM intake guardrails: `src/lib/rate-limit.ts` (10 req/hr per-IP limiter + `$5.00/day` hard cap), `src/lib/intake-prompt.ts`, and `src/app/api/parse-workload/route.ts`.
+- Built `src/components/IntakeBox.tsx` and `src/components/WorkloadForm.tsx` (with `"Inferred"` badges, `localStorage` persistence, and explicit pre-calculation review step), documented prompts/iterations in `PROMPTS.md`, and added 4 rate-limit/API tests (18 total tests).
 
 ## Day 2 — 2026-12-16
 - _Pending_
