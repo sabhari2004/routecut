@@ -1,0 +1,21 @@
+# Build Log
+
+## Day 1 — 2026-12-15
+- Selected product name **RouteCut** for Meterline's free LLM Cost Optimizer.
+- Scaffolded Next.js (App Router) + TypeScript + Tailwind CSS + Vitest + Zod repository structure.
+- Added `.agent/skills/meterline-builder/SKILL.md`, `.github/workflows/ci.yml`, `.env.example`, and all 13 required root Markdown deliverables.
+
+## Day 2 — 2026-12-16
+- _Pending_
+
+## Day 3 — 2026-12-17
+- _Pending_
+
+## Day 4 — 2026-12-18
+- _Pending_
+
+## Day 5 — 2026-12-19
+- _Pending_
+
+## Day 6 — 2026-12-20 / 2026-12-21
+- _Pending_
