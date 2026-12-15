@@ -4,6 +4,8 @@
 - Selected product name **RouteCut** for Meterline's free LLM Cost Optimizer.
 - Scaffolded Next.js (App Router) + TypeScript + Tailwind CSS + Vitest + Zod repository structure.
 - Added `.agent/skills/meterline-builder/SKILL.md`, `.github/workflows/ci.yml`, `.env.example`, and all 13 required root Markdown deliverables.
+- Collected and verified live official pricing across 7 providers (OpenAI, Anthropic, Google, Mistral AI, DeepSeek, Together AI, Groq) in `PRICING_SOURCES.md` and task-based quality tiers in `MODEL_TIERS.md`.
+- Implemented core workload types (`src/types/workload.ts`), catalog data (`src/data/models.ts`), task tier mappings (`src/data/tiers.ts`), and catalog integrity tests (`src/lib/__tests__/catalog.test.ts`).
 
 ## Day 2 — 2026-12-16
 - _Pending_
