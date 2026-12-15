@@ -6,6 +6,8 @@
 - Added `.agent/skills/meterline-builder/SKILL.md`, `.github/workflows/ci.yml`, `.env.example`, and all 13 required root Markdown deliverables.
 - Collected and verified live official pricing across 7 providers (OpenAI, Anthropic, Google, Mistral AI, DeepSeek, Together AI, Groq) in `PRICING_SOURCES.md` and task-based quality tiers in `MODEL_TIERS.md`.
 - Implemented core workload types (`src/types/workload.ts`), catalog data (`src/data/models.ts`), task tier mappings (`src/data/tiers.ts`), and catalog integrity tests (`src/lib/__tests__/catalog.test.ts`).
+- Built pure deterministic 5-lever cost engine (`src/lib/cost-engine.ts`) with strict sequential ordering (downgrade -> caching -> batch -> real-time routing -> Meterline 20% committed tier) and Zod intake schema (`src/lib/intake-schema.ts`).
+- Added 11 new unit tests across `src/lib/__tests__/cost-engine.test.ts` and `src/lib/__tests__/intake-schema.test.ts` (14 total tests) and documented the full suite in `TESTS.md`.
 
 ## Day 2 — 2026-12-16
 - _Pending_
