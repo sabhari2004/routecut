@@ -21,7 +21,9 @@
 - _Pending_
 
 ## Day 5 — 2026-12-19
-- _Pending_
+- Installed `taste-skill` (`design-taste-frontend` + `taste-copywriting`) as an Antigravity plugin in `~/.gemini/config/plugins/taste-skill/`.
+- Redesigned the RouteCut frontend around a warm-stone architectural ledger (`#f6f4ef` / `#14171a` / `#0e6f52`) with `Geist` + `tabular-nums`, concise action-first copy, and live baseline feedback.
+- Built `src/components/ResultsDashboard.tsx`, `src/components/LeverChart.tsx`, and `src/components/ModelComparisonTable.tsx` with conditional CTAs (`>$1,000/mo` committed call vs. `<$50/mo` honest wait recommendation).
 
 ## Day 6 — 2026-12-20 / 2026-12-21
 - _Pending_

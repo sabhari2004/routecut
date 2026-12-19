@@ -1,11 +1,12 @@
 "use client";
 
-import { MODEL_CATALOG, PROVIDER_LABELS } from "@/data/models";
+import { getModelById, MODEL_CATALOG, PROVIDER_LABELS } from "@/data/models";
 import {
   QUALITY_REQUIREMENT_DESCRIPTIONS,
   QUALITY_REQUIREMENT_LABELS,
   TASK_TYPE_LABELS,
 } from "@/data/tiers";
+import { computeBaseMonthlySpend } from "@/lib/cost-engine";
 import type {
   QualityRequirement,
   TaskType,
@@ -36,13 +37,29 @@ interface WorkloadFormProps {
   needsReview: boolean;
 }
 
-function InferredBadge({ show }: { show: boolean }) {
+function InferredTag({ show }: { show: boolean }) {
   if (!show) return null;
   return (
-    <span className="ml-1.5 inline-flex items-center rounded-md bg-amber-100 px-1.5 py-0.5 text-[11px] font-semibold text-amber-900">
+    <span className="ml-1.5 inline-block rounded bg-[#fdf0d5] px-1.5 py-0.5 text-[11px] font-medium text-[#7c4307]">
       Inferred
     </span>
   );
+}
+
+function formatLineBaseline(line: WorkloadLineInput): string {
+  const model = getModelById(line.currentModelId);
+  if (!model) return "$0/mo";
+  const spend = computeBaseMonthlySpend(
+    model,
+    line.monthlyRequests,
+    line.avgInputTokens,
+    line.avgOutputTokens
+  );
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: spend >= 100 ? 0 : 2,
+  }).format(spend);
 }
 
 export function WorkloadForm({
@@ -77,7 +94,7 @@ export function WorkloadForm({
       {
         ...DEFAULT_WORKLOAD_LINE,
         id: `line-${Date.now()}-${nextIndex}`,
-        name: `Workload #${nextIndex}`,
+        name: `Workload ${nextIndex}`,
         inferredFields: [],
       },
     ]);
@@ -112,57 +129,62 @@ export function WorkloadForm({
     <section
       id="workload-review-section"
       aria-labelledby="workload-form-heading"
-      className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+      className="rounded-xl border border-[#dcd7ca] bg-white p-5 sm:p-6"
     >
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 border-b border-[#ece8de] pb-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2
             id="workload-form-heading"
-            className="text-lg font-semibold text-slate-900"
+            className="text-base font-semibold tracking-tight text-[#14171a]"
           >
-            2. Review &amp; edit workload lines
+            Workload assumptions
           </h2>
-          <p className="text-sm text-slate-600">
-            Verify volumes, model choices, and shares before running the
-            deterministic calculator. Changes auto-save locally.
+          <p className="mt-0.5 text-sm text-[#555b62]">
+            Adjust models, token volumes, and routing shares. Edits save locally
+            in your browser.
           </p>
         </div>
         <button
           type="button"
           onClick={addWorkloadLine}
-          className="inline-flex w-fit items-center rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-800 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+          className="inline-flex w-fit items-center rounded-lg border border-[#dcd7ca] bg-[#f6f4ef] px-3.5 py-2 text-sm font-medium text-[#14171a] transition hover:border-[#14171a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#14171a]"
         >
-          + Add workload line
+          Add workload
         </button>
       </div>
 
       {needsReview && (
         <div
           role="note"
-          className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950"
+          className="mt-4 rounded-lg border border-[#e7cf9e] bg-[#fdf7ea] px-3.5 py-2.5 text-sm text-[#6d3b06]"
         >
-          Review fields tagged <strong>Inferred</strong> below, adjust any
-          estimates, then click <strong>Calculate Savings</strong>.
+          Confirm the fields tagged <strong>Inferred</strong>, then select{" "}
+          <strong>Calculate savings</strong>.
         </div>
       )}
 
-      <div className="mt-5 space-y-5">
+      <div className="mt-4 space-y-4">
         {workloads.map((line, index) => (
           <fieldset
             key={line.id}
-            className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5"
+            className="rounded-lg border border-[#dcd7ca] bg-[#fcfbf8] p-4 sm:p-5"
           >
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-              <legend className="text-sm font-semibold text-slate-900">
-                Workload Line {index + 1}
-              </legend>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-[#ece8de] pb-3">
+              <div className="flex flex-wrap items-baseline gap-2.5">
+                <legend className="text-sm font-semibold text-[#14171a]">
+                  {line.name || `Workload ${index + 1}`}
+                </legend>
+                <span className="text-xs text-[#555b62] tabular-nums">
+                  Baseline: {formatLineBaseline(line)}/mo
+                </span>
+              </div>
               {workloads.length > 1 && (
                 <button
                   type="button"
                   onClick={() => removeWorkloadLine(index)}
-                  className="text-xs font-medium text-rose-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-700"
+                  className="text-xs font-medium text-[#9f2323] hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9f2323]"
                 >
-                  Remove line
+                  Remove workload
                 </button>
               )}
             </div>
@@ -171,10 +193,10 @@ export function WorkloadForm({
               <div>
                 <label
                   htmlFor={`name-${line.id}`}
-                  className="block text-xs font-medium text-slate-700"
+                  className="block text-xs font-medium text-[#3b4046]"
                 >
                   Workload name
-                  <InferredBadge show={isInferred(line, "name")} />
+                  <InferredTag show={isInferred(line, "name")} />
                 </label>
                 <input
                   id={`name-${line.id}`}
@@ -182,17 +204,17 @@ export function WorkloadForm({
                   maxLength={80}
                   value={line.name}
                   onChange={(e) => updateField(index, "name", e.target.value)}
-                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+                  className="mt-1 w-full rounded-md border border-[#cfc9ba] bg-white px-3 py-2 text-sm text-[#14171a] focus:border-[#14171a] focus:outline-none"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor={`model-${line.id}`}
-                  className="block text-xs font-medium text-slate-700"
+                  className="block text-xs font-medium text-[#3b4046]"
                 >
                   Current model
-                  <InferredBadge show={isInferred(line, "currentModelId")} />
+                  <InferredTag show={isInferred(line, "currentModelId")} />
                 </label>
                 <select
                   id={`model-${line.id}`}
@@ -200,7 +222,7 @@ export function WorkloadForm({
                   onChange={(e) =>
                     updateField(index, "currentModelId", e.target.value)
                   }
-                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+                  className="mt-1 w-full rounded-md border border-[#cfc9ba] bg-white px-3 py-2 text-sm text-[#14171a] focus:border-[#14171a] focus:outline-none"
                 >
                   {Object.entries(groupedModels).map(([provider, models]) => (
                     <optgroup key={provider} label={provider}>
@@ -218,10 +240,10 @@ export function WorkloadForm({
               <div>
                 <label
                   htmlFor={`task-${line.id}`}
-                  className="block text-xs font-medium text-slate-700"
+                  className="block text-xs font-medium text-[#3b4046]"
                 >
                   Task type
-                  <InferredBadge show={isInferred(line, "taskType")} />
+                  <InferredTag show={isInferred(line, "taskType")} />
                 </label>
                 <select
                   id={`task-${line.id}`}
@@ -229,7 +251,7 @@ export function WorkloadForm({
                   onChange={(e) =>
                     updateField(index, "taskType", e.target.value as TaskType)
                   }
-                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+                  className="mt-1 w-full rounded-md border border-[#cfc9ba] bg-white px-3 py-2 text-sm text-[#14171a] focus:border-[#14171a] focus:outline-none"
                 >
                   {taskOptions.map(([value, label]) => (
                     <option key={value} value={value}>
@@ -242,10 +264,10 @@ export function WorkloadForm({
               <div>
                 <label
                   htmlFor={`quality-${line.id}`}
-                  className="block text-xs font-medium text-slate-700"
+                  className="block text-xs font-medium text-[#3b4046]"
                 >
-                  Quality requirement
-                  <InferredBadge
+                  Quality bar
+                  <InferredTag
                     show={isInferred(line, "qualityRequirement")}
                   />
                 </label>
@@ -259,7 +281,7 @@ export function WorkloadForm({
                       e.target.value as QualityRequirement
                     )
                   }
-                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+                  className="mt-1 w-full rounded-md border border-[#cfc9ba] bg-white px-3 py-2 text-sm text-[#14171a] focus:border-[#14171a] focus:outline-none"
                 >
                   {qualityOptions.map(([value, label]) => (
                     <option key={value} value={value}>
@@ -267,7 +289,7 @@ export function WorkloadForm({
                     </option>
                   ))}
                 </select>
-                <p className="mt-1 text-[11px] text-slate-600">
+                <p className="mt-1 text-xs text-[#555b62]">
                   {QUALITY_REQUIREMENT_DESCRIPTIONS[line.qualityRequirement]}
                 </p>
               </div>
@@ -275,10 +297,10 @@ export function WorkloadForm({
               <div>
                 <label
                   htmlFor={`reqs-${line.id}`}
-                  className="block text-xs font-medium text-slate-700"
+                  className="block text-xs font-medium text-[#3b4046]"
                 >
-                  Monthly requests
-                  <InferredBadge show={isInferred(line, "monthlyRequests")} />
+                  Requests per month
+                  <InferredTag show={isInferred(line, "monthlyRequests")} />
                 </label>
                 <input
                   id={`reqs-${line.id}`}
@@ -293,7 +315,7 @@ export function WorkloadForm({
                       Math.max(1, Number(e.target.value) || 0)
                     )
                   }
-                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+                  className="mt-1 w-full rounded-md border border-[#cfc9ba] bg-white px-3 py-2 text-sm text-[#14171a] tabular-nums focus:border-[#14171a] focus:outline-none"
                 />
               </div>
 
@@ -301,10 +323,10 @@ export function WorkloadForm({
                 <div>
                   <label
                     htmlFor={`in-${line.id}`}
-                    className="block text-xs font-medium text-slate-700"
+                    className="block text-xs font-medium text-[#3b4046]"
                   >
-                    Avg input tok
-                    <InferredBadge show={isInferred(line, "avgInputTokens")} />
+                    Input tokens
+                    <InferredTag show={isInferred(line, "avgInputTokens")} />
                   </label>
                   <input
                     id={`in-${line.id}`}
@@ -319,16 +341,16 @@ export function WorkloadForm({
                         Math.max(1, Number(e.target.value) || 0)
                       )
                     }
-                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+                    className="mt-1 w-full rounded-md border border-[#cfc9ba] bg-white px-3 py-2 text-sm text-[#14171a] tabular-nums focus:border-[#14171a] focus:outline-none"
                   />
                 </div>
                 <div>
                   <label
                     htmlFor={`out-${line.id}`}
-                    className="block text-xs font-medium text-slate-700"
+                    className="block text-xs font-medium text-[#3b4046]"
                   >
-                    Avg output tok
-                    <InferredBadge show={isInferred(line, "avgOutputTokens")} />
+                    Output tokens
+                    <InferredTag show={isInferred(line, "avgOutputTokens")} />
                   </label>
                   <input
                     id={`out-${line.id}`}
@@ -343,7 +365,7 @@ export function WorkloadForm({
                         Math.max(1, Number(e.target.value) || 0)
                       )
                     }
-                    className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+                    className="mt-1 w-full rounded-md border border-[#cfc9ba] bg-white px-3 py-2 text-sm text-[#14171a] tabular-nums focus:border-[#14171a] focus:outline-none"
                   />
                 </div>
               </div>
@@ -351,10 +373,10 @@ export function WorkloadForm({
               <div>
                 <label
                   htmlFor={`prefix-${line.id}`}
-                  className="block text-xs font-medium text-slate-700"
+                  className="block text-xs font-medium text-[#3b4046]"
                 >
-                  Repeated prefix share (%)
-                  <InferredBadge
+                  Repeated prompt prefix (%)
+                  <InferredTag
                     show={isInferred(line, "repeatedPrefixShare")}
                   />
                 </label>
@@ -372,17 +394,17 @@ export function WorkloadForm({
                       Math.min(1, Math.max(0, (Number(e.target.value) || 0) / 100))
                     )
                   }
-                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+                  className="mt-1 w-full rounded-md border border-[#cfc9ba] bg-white px-3 py-2 text-sm text-[#14171a] tabular-nums focus:border-[#14171a] focus:outline-none"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor={`batch-${line.id}`}
-                  className="block text-xs font-medium text-slate-700"
+                  className="block text-xs font-medium text-[#3b4046]"
                 >
-                  Batch-tolerant ≤24h (%)
-                  <InferredBadge
+                  Async batch-tolerant 24h (%)
+                  <InferredTag
                     show={isInferred(line, "batchTolerantShare")}
                   />
                 </label>
@@ -400,17 +422,17 @@ export function WorkloadForm({
                       Math.min(1, Math.max(0, (Number(e.target.value) || 0) / 100))
                     )
                   }
-                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+                  className="mt-1 w-full rounded-md border border-[#cfc9ba] bg-white px-3 py-2 text-sm text-[#14171a] tabular-nums focus:border-[#14171a] focus:outline-none"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor={`route-${line.id}`}
-                  className="block text-xs font-medium text-slate-700"
+                  className="block text-xs font-medium text-[#3b4046]"
                 >
-                  Easy real-time traffic (%)
-                  <InferredBadge show={isInferred(line, "routingEasyShare")} />
+                  Simple real-time traffic (%)
+                  <InferredTag show={isInferred(line, "routingEasyShare")} />
                 </label>
                 <input
                   id={`route-${line.id}`}
@@ -426,7 +448,7 @@ export function WorkloadForm({
                       Math.min(1, Math.max(0, (Number(e.target.value) || 0) / 100))
                     )
                   }
-                  className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none"
+                  className="mt-1 w-full rounded-md border border-[#cfc9ba] bg-white px-3 py-2 text-sm text-[#14171a] tabular-nums focus:border-[#14171a] focus:outline-none"
                 />
               </div>
             </div>
@@ -434,17 +456,17 @@ export function WorkloadForm({
         ))}
       </div>
 
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4">
-        <p className="text-xs text-slate-600">
-          {workloads.length} workload line{workloads.length === 1 ? "" : "s"}{" "}
-          ready · Verified pricing as of Dec 15, 2026
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#ece8de] pt-4">
+        <p className="text-xs text-[#555b62] tabular-nums">
+          {workloads.length} workload{workloads.length === 1 ? "" : "s"} ·
+          Rates verified Dec 15, 2026
         </p>
         <button
           type="button"
           onClick={onCalculate}
-          className="inline-flex items-center justify-center rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+          className="inline-flex items-center justify-center rounded-lg bg-[#0e6f52] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0b5841] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0e6f52]"
         >
-          Calculate Savings
+          Calculate savings
         </button>
       </div>
     </section>

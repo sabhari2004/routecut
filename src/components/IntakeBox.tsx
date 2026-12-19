@@ -11,11 +11,11 @@ interface IntakeBoxProps {
 
 const EXAMPLE_PROMPTS = [
   {
-    label: "SaaS Support + Nightly Digests",
+    label: "Support chat + nightly summaries",
     text: "We run 300,000 customer support chats/month on GPT-6.3 Astra with a 1,800-token system prompt + FAQ prefix (60% repeated) and ~400 output tokens; 70% of real-time questions are simple lookups. We also run 50,000 nightly ticket summaries on Claude Opus 5.5 (3,500 input / 600 output tokens) that can wait up to 24h.",
   },
   {
-    label: "Code Copilot + Ticket Triage",
+    label: "Code copilot + ticket triage",
     text: "Our coding assistant handles 120k requests/month on Claude Fable 5.2 (4,000 input tokens, 70% repo prefix cached, 800 output tokens) and must stay frontier. Plus 800k classification calls/month on GPT-6.2 Sol (~600 input, 80 output) where cheapest that works is fine.",
   },
 ];
@@ -27,7 +27,7 @@ export function IntakeBox({
   const [description, setDescription] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [notice, setNotice] = useState<{
-    tone: "info" | "warning" | "success";
+    tone: "warning" | "success";
     text: string;
   } | null>(null);
 
@@ -39,7 +39,7 @@ export function IntakeBox({
     if (trimmed.length < 10) {
       setNotice({
         tone: "warning",
-        text: "Please enter at least 10 characters describing your AI workload, or fill out the manual form below.",
+        text: "Enter at least 10 characters describing a workload, or edit the table below.",
       });
       return;
     }
@@ -57,7 +57,6 @@ export function IntakeBox({
       const data = (await response.json()) as {
         workloads?: WorkloadLineInput[];
         error?: string;
-        fallbackToManual?: boolean;
       };
 
       if (!response.ok || !data.workloads) {
@@ -65,7 +64,7 @@ export function IntakeBox({
           tone: "warning",
           text:
             data.error ??
-            "Could not parse plain-English description. Switched to manual workload entry below.",
+            "Could not parse the description. Use the workload editor below instead.",
         });
         onFallbackToManual();
         return;
@@ -76,12 +75,12 @@ export function IntakeBox({
         tone: "success",
         text: `Extracted ${data.workloads.length} workload line${
           data.workloads.length === 1 ? "" : "s"
-        }. Review any fields marked "Inferred" below before calculating savings.`,
+        }. Check fields marked Inferred before calculating savings.`,
       });
     } catch {
       setNotice({
         tone: "warning",
-        text: "Network error reaching the AI parser. You can edit your workloads manually below.",
+        text: "Could not reach the parser. Edit your workloads directly in the editor below.",
       });
       onFallbackToManual();
     } finally {
@@ -92,91 +91,82 @@ export function IntakeBox({
   return (
     <section
       aria-labelledby="intake-heading"
-      className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
+      className="rounded-xl border border-[#dcd7ca] bg-white p-5 sm:p-6"
     >
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-baseline sm:justify-between">
         <div>
           <h2
             id="intake-heading"
-            className="text-lg font-semibold text-slate-900"
+            className="text-base font-semibold tracking-tight text-[#14171a]"
           >
-            1. Describe your AI workloads in plain English (optional)
+            Describe your workloads in plain English
           </h2>
-          <p className="text-sm text-slate-600">
-            We extract structured lines for your review first — all cost math
-            is 100% deterministic.
+          <p className="mt-0.5 text-sm text-[#555b62]">
+            Optional AI extraction populates the editor below for review before
+            any pricing math runs.
           </p>
         </div>
-        <span className="inline-flex w-fit items-center rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700">
-          No login required
-        </span>
-      </div>
-
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-        <span className="text-xs font-medium text-slate-600">Try example:</span>
-        {EXAMPLE_PROMPTS.map((example) => (
-          <button
-            key={example.label}
-            type="button"
-            onClick={() => {
-              setDescription(example.text.slice(0, MAX_INTAKE_CHARS));
-              setNotice(null);
-            }}
-            className="rounded-full border border-slate-300 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-800 transition hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
-          >
-            {example.label}
-          </button>
-        ))}
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs text-[#555b62]">Examples:</span>
+          {EXAMPLE_PROMPTS.map((example) => (
+            <button
+              key={example.label}
+              type="button"
+              onClick={() => {
+                setDescription(example.text.slice(0, MAX_INTAKE_CHARS));
+                setNotice(null);
+              }}
+              className="rounded-md border border-[#dcd7ca] bg-[#f6f4ef] px-2.5 py-1 text-xs font-medium text-[#14171a] transition hover:border-[#14171a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#14171a]"
+            >
+              {example.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       <form onSubmit={handleSubmit} className="mt-4 space-y-3">
         <div>
-          <label
-            htmlFor="plain-english-intake"
-            className="block text-sm font-medium text-slate-800"
-          >
-            Workload description
+          <label htmlFor="plain-english-intake" className="sr-only">
+            Plain-English workload description
           </label>
           <textarea
             id="plain-english-intake"
             name="description"
-            rows={4}
+            rows={3}
             maxLength={MAX_INTAKE_CHARS}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="Example: 400k support chats/month on GPT-6.3 Astra, ~2k input tokens with 60% repeated system prompt, 400 output tokens..."
-            className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+            placeholder="e.g. 400k support chats/month on GPT-6.3 Astra, 2k input tokens with 60% repeated system prompt, 400 output tokens, and 70% simple lookups."
+            className="w-full rounded-lg border border-[#dcd7ca] bg-[#fcfbf8] px-3.5 py-2.5 text-sm text-[#14171a] placeholder:text-[#7a8087] focus:border-[#14171a] focus:bg-white focus:outline-none"
           />
-          <div className="mt-1 flex items-center justify-between text-xs text-slate-600">
-            <span>
-              Supports multiple workloads, token counts, batch tolerance, and
-              quality constraints.
-            </span>
-            <span
-              className={
-                remainingChars < 100 ? "font-semibold text-amber-700" : ""
-              }
-            >
-              {description.length} / {MAX_INTAKE_CHARS}
-            </span>
-          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="submit"
-            disabled={isLoading}
-            className="inline-flex items-center justify-center rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="inline-flex items-center justify-center rounded-lg bg-[#14171a] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#2a2f35] disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#14171a]"
+            >
+              {isLoading ? "Extracting workloads..." : "Extract workloads"}
+            </button>
+            <button
+              type="button"
+              onClick={onFallbackToManual}
+              className="inline-flex items-center justify-center rounded-lg border border-[#dcd7ca] bg-white px-3.5 py-2 text-sm font-medium text-[#14171a] transition hover:bg-[#f6f4ef] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#14171a]"
+            >
+              Edit manually
+            </button>
+          </div>
+          <span
+            className={`text-xs tabular-nums ${
+              remainingChars < 100
+                ? "font-semibold text-[#8a4b08]"
+                : "text-[#555b62]"
+            }`}
           >
-            {isLoading ? "Extracting workloads..." : "Extract Workload Lines"}
-          </button>
-          <button
-            type="button"
-            onClick={onFallbackToManual}
-            className="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-800 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
-          >
-            Skip to manual entry
-          </button>
+            {description.length} / {MAX_INTAKE_CHARS} characters
+          </span>
         </div>
       </form>
 
@@ -184,12 +174,10 @@ export function IntakeBox({
         <div
           role="status"
           aria-live="polite"
-          className={`mt-4 rounded-xl border px-4 py-3 text-sm ${
+          className={`mt-3.5 rounded-lg border px-3.5 py-2.5 text-sm ${
             notice.tone === "success"
-              ? "border-emerald-200 bg-emerald-50 text-emerald-900"
-              : notice.tone === "warning"
-                ? "border-amber-300 bg-amber-50 text-amber-950"
-                : "border-slate-200 bg-slate-50 text-slate-800"
+              ? "border-[#b6dfd0] bg-[#e7f3ee] text-[#0c563f]"
+              : "border-[#e7cf9e] bg-[#fdf7ea] text-[#6d3b06]"
           }`}
         >
           {notice.text}
