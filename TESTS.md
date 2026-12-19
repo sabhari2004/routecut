@@ -16,7 +16,7 @@ npm run lint && npm run type-check && npm test
 
 ---
 
-## Test Suite Inventory (18 Unit Tests across 5 Files)
+## Test Suite Inventory (21 Unit Tests across 6 Files)
 
 ### 1. Deterministic Cost Engine — `src/lib/__tests__/cost-engine.test.ts` (7 tests)
 1. **Baseline monthly spend math:** Verifies `monthlyRequests * ((avgInput / 1e6) * inputPrice + (avgOutput / 1e6) * outputPrice)` against published rates (`gpt-6.3-astra` at 1M requests).
@@ -45,3 +45,8 @@ npm run lint && npm run type-check && npm test
 16. **Daily $5.00 USD spend cap & UTC rollover:** Verifies cumulative spend tracking blocks at `$5.00` and resets at UTC midnight.
 17. **HTTP 429 cap fallback in `/api/parse-workload`:** Verifies reaching the `$5.00` daily ceiling returns HTTP `429` with `fallbackToManual: true` and `code: "DAILY_CAP_REACHED"`.
 18. **Mocked LLM intake happy path:** Verifies valid structured JSON extraction, token spend recording, and `inferredFields` propagation.
+
+### 6. Reports API, PII Stripping & Email — `src/lib/__tests__/reports.test.ts` (3 tests)
+19. **Email validation on `/api/reports`:** Verifies malformed email submissions fail with HTTP `400`.
+20. **Report persistence, Resend trigger & PII stripping:** Verifies server-side deterministic calculation, Resend email invocation when configured, and strict omission of `email` and `companyName` from `getPublicReportById`.
+21. **Per-IP rate limit on `/api/reports`:** Verifies 11th submission from the same IP within an hour returns HTTP `429`.

@@ -2,6 +2,7 @@
 
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { IntakeBox } from "@/components/IntakeBox";
+import { LeadCaptureModal } from "@/components/LeadCaptureModal";
 import { ResultsDashboard } from "@/components/ResultsDashboard";
 import {
   DEFAULT_WORKLOAD_LINE,
@@ -9,6 +10,7 @@ import {
   WorkloadForm,
 } from "@/components/WorkloadForm";
 import { calculatePortfolioOptimization } from "@/lib/cost-engine";
+import type { ReportIntent } from "@/lib/report-schema";
 import type { WorkloadLineInput } from "@/types/workload";
 
 const STORAGE_EVENT = "routecut:workloads-changed";
@@ -57,6 +59,7 @@ export default function Home() {
 
   const [needsReview, setNeedsReview] = useState(false);
   const [hasCalculated, setHasCalculated] = useState(true);
+  const [modalIntent, setModalIntent] = useState<ReportIntent | null>(null);
 
   const result = useMemo(
     () => (hasCalculated ? calculatePortfolioOptimization(workloads) : null),
@@ -151,8 +154,23 @@ export default function Home() {
           needsReview={needsReview}
         />
 
-        {result && <ResultsDashboard result={result} />}
+        {result && (
+          <ResultsDashboard
+            result={result}
+            onRequestReportAction={(intent) => setModalIntent(intent)}
+          />
+        )}
       </main>
+
+      {result && modalIntent && (
+        <LeadCaptureModal
+          open={true}
+          intent={modalIntent}
+          workloads={workloads}
+          totalAnnualSavings={result.totalAnnualSavings}
+          onClose={() => setModalIntent(null)}
+        />
+      )}
     </div>
   );
 }
