@@ -25,6 +25,7 @@
 - Redesigned the RouteCut frontend around a warm-stone architectural ledger (`#f6f4ef` / `#14171a` / `#0e6f52`) with `Geist` + `tabular-nums`, concise action-first copy, and live baseline feedback.
 - Built `src/components/ResultsDashboard.tsx`, `src/components/LeverChart.tsx`, and `src/components/ModelComparisonTable.tsx` with conditional CTAs (`>$1,000/mo` committed call vs. `<$50/mo` honest wait recommendation).
 - Completed Step 5 backend and shareable links: `src/lib/report-schema.ts`, `src/lib/db.ts` (Supabase PostgREST + local fallback + PII stripping), `src/lib/email.ts` (Resend), `src/app/api/reports/route.ts`, `src/components/LeadCaptureModal.tsx`, `src/app/r/[id]/page.tsx`, `src/app/r/[id]/opengraph-image.tsx`, `supabase/schema.sql`, and 3 new report tests (`21` total).
+- Drafted Step 6 business deliverables within word-count limits: `GTM.md`, `UNIT ECONOMICS.md`, `METRICS.md`, and `LANDING COPY.md`. Left `CUSTOMER CONVERSATIONS.md` ready for 3 real interview transcripts.
 
 ## Day 6 — 2026-12-20 / 2026-12-21
 - _Pending_
