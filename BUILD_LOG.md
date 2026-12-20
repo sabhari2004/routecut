@@ -29,4 +29,5 @@
 - Completed Step 7 technical documentation: `ARCHITECTURE.md` (Mermaid diagram, data flow, stack rationale, 10k/day scaling), `README.md` (quick start, env vars, 5 key decisions), and `RETRO.md` (5 reflection answers).
 
 ## Day 6 — 2026-12-20 / 2026-12-21
-- _Pending_
+- **2026-12-20:** Verified working tree is clean and all code, tests (`21` passing), CI workflow, and documentation are pushed to `origin/main`.
+- **Remaining before submission (2026-12-21 11:59 PM IST):** Fill in `CUSTOMER CONVERSATIONS.md` with 3 real interviews, deploy to Vercel with env vars + Supabase table, run mobile Lighthouse (`Perf >= 85`, `A11y >= 90`, `BP >= 90`), capture 3+ screenshots in `public/screenshots/`, record demo video, add live URL to `README.md`, and submit the Google Form.
