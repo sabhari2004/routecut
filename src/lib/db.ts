@@ -161,30 +161,34 @@ export async function getPublicReportById(
     limit: "1",
   });
 
-  const response = await fetch(`${supabase.url}/rest/v1/reports?${query}`, {
-    method: "GET",
-    headers: {
-      apikey: supabase.serviceKey,
-      Authorization: `Bearer ${supabase.serviceKey}`,
-    },
-    cache: "no-store",
-    signal: AbortSignal.timeout(8_000),
-  });
+  try {
+    const response = await fetch(`${supabase.url}/rest/v1/reports?${query}`, {
+      method: "GET",
+      headers: {
+        apikey: supabase.serviceKey,
+        Authorization: `Bearer ${supabase.serviceKey}`,
+      },
+      cache: "no-store",
+      signal: AbortSignal.timeout(8_000),
+    });
 
-  if (!response.ok) {
+    if (!response.ok) {
+      return null;
+    }
+
+    const rows = (await response.json()) as SupabaseReportRow[];
+    const row = rows[0];
+    if (!row) return null;
+
+    return {
+      id: row.id,
+      createdAt: row.created_at,
+      workloads: row.workloads,
+      result: row.result,
+    };
+  } catch {
     return null;
   }
-
-  const rows = (await response.json()) as SupabaseReportRow[];
-  const row = rows[0];
-  if (!row) return null;
-
-  return {
-    id: row.id,
-    createdAt: row.created_at,
-    workloads: row.workloads,
-    result: row.result,
-  };
 }
 
 export function resetReportStoreForTests(): void {

@@ -7,7 +7,6 @@ import { getModelById } from "@/data/models";
 import { TASK_TYPE_LABELS } from "@/data/tiers";
 import { getPublicReportById } from "@/lib/db";
 
-export const dynamic = "force-dynamic";
 function formatUsd(amount: number): string {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
@@ -21,25 +20,32 @@ export async function generateMetadata({
 }: {
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
-  const { id } = await params;
-  const report = await getPublicReportById(id);
+  try {
+    const { id } = await params;
+    const report = await getPublicReportById(id);
 
-  if (!report) {
+    if (!report) {
+      return {
+        title: "Report Not Found — RouteCut",
+        description: "This RouteCut LLM savings report could not be found.",
+      };
+    }
+
+    const annualSavings = formatUsd(report.result.totalAnnualSavings);
     return {
-      title: "Report Not Found — RouteCut",
-      description: "This RouteCut LLM savings report could not be found.",
+      title: `Save ${annualSavings}/yr (${report.result.savingsPercent}%) — RouteCut Report`,
+      description: `LLM cost optimization snapshot: ${formatUsd(
+        report.result.baselineMonthlySpend
+      )}/mo down to ${formatUsd(
+        report.result.afterCommittedMonthlySpend
+      )}/mo across ${report.workloads.length} workload(s).`,
+    };
+  } catch {
+    return {
+      title: "Savings Report — RouteCut",
+      description: "Deterministic LLM cost optimization report.",
     };
   }
-
-  const annualSavings = formatUsd(report.result.totalAnnualSavings);
-  return {
-    title: `Save ${annualSavings}/yr (${report.result.savingsPercent}%) — RouteCut Report`,
-    description: `LLM cost optimization snapshot: ${formatUsd(
-      report.result.baselineMonthlySpend
-    )}/mo down to ${formatUsd(
-      report.result.afterCommittedMonthlySpend
-    )}/mo across ${report.workloads.length} workload(s).`,
-  };
 }
 
 async function PublicReportContent({
