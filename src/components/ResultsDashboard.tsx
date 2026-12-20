@@ -1,3 +1,5 @@
+"use client";
+
 import { LeverChart } from "@/components/LeverChart";
 import { ModelComparisonTable } from "@/components/ModelComparisonTable";
 import { METERLINE_COMMITTED_DISCOUNT_RATE } from "@/data/models";

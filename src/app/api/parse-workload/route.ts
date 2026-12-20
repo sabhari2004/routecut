@@ -15,7 +15,8 @@ import {
   recordLlmSpend,
 } from "@/lib/rate-limit";
 
-const DEFAULT_PARSE_MODEL = "gpt-6-luna";
+const DEFAULT_OPENAI_PARSE_MODEL = "gpt-6-luna";
+const DEFAULT_GEMINI_PARSE_MODEL = "gemini-2.5-flash";
 const PARSE_RATE_LIMIT_PER_HOUR = 10;
 const PARSE_TIMEOUT_MS = 12_000;
 const FALLBACK_CALL_COST_USD = 0.002;
@@ -29,6 +30,114 @@ interface OpenAIChatResponse {
   usage?: {
     prompt_tokens?: number;
     completion_tokens?: number;
+  };
+}
+
+interface GeminiGenerateResponse {
+  candidates?: Array<{
+    content?: {
+      parts?: Array<{
+        text?: string;
+      }>;
+    };
+  }>;
+  usageMetadata?: {
+    promptTokenCount?: number;
+    candidatesTokenCount?: number;
+  };
+}
+
+async function callGeminiParser(
+  apiKey: string,
+  modelId: string,
+  description: string
+): Promise<{
+  ok: boolean;
+  rawContent: string;
+  promptTokens: number;
+  completionTokens: number;
+}> {
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+    modelId
+  )}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+  const upstream = await fetch(endpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      systemInstruction: {
+        parts: [{ text: WORKLOAD_PARSER_SYSTEM_PROMPT }],
+      },
+      contents: [
+        {
+          role: "user",
+          parts: [{ text: buildWorkloadParserUserPrompt(description) }],
+        },
+      ],
+      generationConfig: {
+        temperature: 0,
+        maxOutputTokens: 900,
+        responseMimeType: "application/json",
+      },
+    }),
+    signal: AbortSignal.timeout(PARSE_TIMEOUT_MS),
+  });
+
+  if (!upstream.ok) {
+    return { ok: false, rawContent: "", promptTokens: 0, completionTokens: 0 };
+  }
+
+  const payload = (await upstream.json()) as GeminiGenerateResponse;
+  return {
+    ok: true,
+    rawContent: payload.candidates?.[0]?.content?.parts?.[0]?.text ?? "",
+    promptTokens: payload.usageMetadata?.promptTokenCount ?? 0,
+    completionTokens: payload.usageMetadata?.candidatesTokenCount ?? 0,
+  };
+}
+
+async function callOpenAIParser(
+  apiKey: string,
+  modelId: string,
+  description: string
+): Promise<{
+  ok: boolean;
+  rawContent: string;
+  promptTokens: number;
+  completionTokens: number;
+}> {
+  const upstream = await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify({
+      model: modelId,
+      temperature: 0,
+      max_tokens: 900,
+      response_format: { type: "json_object" },
+      messages: [
+        { role: "system", content: WORKLOAD_PARSER_SYSTEM_PROMPT },
+        {
+          role: "user",
+          content: buildWorkloadParserUserPrompt(description),
+        },
+      ],
+    }),
+    signal: AbortSignal.timeout(PARSE_TIMEOUT_MS),
+  });
+
+  if (!upstream.ok) {
+    return { ok: false, rawContent: "", promptTokens: 0, completionTokens: 0 };
+  }
+
+  const payload = (await upstream.json()) as OpenAIChatResponse;
+  return {
+    ok: true,
+    rawContent: payload.choices?.[0]?.message?.content ?? "",
+    promptTokens: payload.usage?.prompt_tokens ?? 0,
+    completionTokens: payload.usage?.completion_tokens ?? 0,
   };
 }
 
@@ -96,8 +205,10 @@ export async function POST(request: Request) {
     );
   }
 
-  const apiKey = process.env.OPENAI_API_KEY?.trim();
-  if (!apiKey) {
+  const geminiApiKey = process.env.GEMINI_API_KEY?.trim();
+  const openaiApiKey = process.env.OPENAI_API_KEY?.trim();
+
+  if (!geminiApiKey && !openaiApiKey) {
     return NextResponse.json(
       {
         error:
@@ -109,33 +220,25 @@ export async function POST(request: Request) {
     );
   }
 
-  const modelId =
-    process.env.OPENAI_PARSE_MODEL?.trim() || DEFAULT_PARSE_MODEL;
+  const usingGemini = Boolean(geminiApiKey);
+  const modelId = usingGemini
+    ? process.env.GEMINI_PARSE_MODEL?.trim() || DEFAULT_GEMINI_PARSE_MODEL
+    : process.env.OPENAI_PARSE_MODEL?.trim() || DEFAULT_OPENAI_PARSE_MODEL;
 
   try {
-    const upstream = await fetch("https://api.openai.com/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
-        model: modelId,
-        temperature: 0,
-        max_tokens: 900,
-        response_format: { type: "json_object" },
-        messages: [
-          { role: "system", content: WORKLOAD_PARSER_SYSTEM_PROMPT },
-          {
-            role: "user",
-            content: buildWorkloadParserUserPrompt(parsedInput.data.description),
-          },
-        ],
-      }),
-      signal: AbortSignal.timeout(PARSE_TIMEOUT_MS),
-    });
+    const result = usingGemini
+      ? await callGeminiParser(
+          geminiApiKey!,
+          modelId,
+          parsedInput.data.description
+        )
+      : await callOpenAIParser(
+          openaiApiKey!,
+          modelId,
+          parsedInput.data.description
+        );
 
-    if (!upstream.ok) {
+    if (!result.ok) {
       recordLlmSpend(FALLBACK_CALL_COST_USD);
       return NextResponse.json(
         {
@@ -148,18 +251,17 @@ export async function POST(request: Request) {
       );
     }
 
-    const payload = (await upstream.json()) as OpenAIChatResponse;
-    const promptTokens = payload.usage?.prompt_tokens ?? 0;
-    const completionTokens = payload.usage?.completion_tokens ?? 0;
     const callCostUsd =
-      promptTokens > 0 || completionTokens > 0
-        ? estimateParseCallCostUsd(modelId, promptTokens, completionTokens)
+      result.promptTokens > 0 || result.completionTokens > 0
+        ? estimateParseCallCostUsd(
+            modelId,
+            result.promptTokens,
+            result.completionTokens
+          )
         : FALLBACK_CALL_COST_USD;
 
     const updatedSpend = recordLlmSpend(callCostUsd);
-
-    const rawContent = payload.choices?.[0]?.message?.content ?? "";
-    const parsedOutcome = parseIntakeResponseWithFallback(rawContent);
+    const parsedOutcome = parseIntakeResponseWithFallback(result.rawContent);
 
     if (!parsedOutcome.ok) {
       return NextResponse.json(
@@ -174,6 +276,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       workloads: parsedOutcome.workloads,
+      provider: usingGemini ? "gemini" : "openai",
       dailyRemainingUsd: Math.round(updatedSpend.remainingUsd * 10000) / 10000,
     });
   } catch (err) {
