@@ -7,6 +7,7 @@ import { getModelById } from "@/data/models";
 import { TASK_TYPE_LABELS } from "@/data/tiers";
 import { getPublicReportById } from "@/lib/db";
 
+export const dynamic = "force-dynamic";
 function formatUsd(amount: number): string {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
